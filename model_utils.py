@@ -19,11 +19,25 @@ BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
 MODEL_DIR = BASE_DIR / "models"
 
-DATA_FILE = DATA_DIR / "전처리완료_데이터.csv"
-MODEL_FILE = MODEL_DIR / "학습된_혼잡도예측모델.pkl"
-PRED_FILE = DATA_DIR / "실제값_예측값_비교.csv"
-ACC_FILE = DATA_DIR / "장소별_정확도.csv"
-XLSX_FILE = DATA_DIR / "혼잡도_전처리_분석.xlsx"
+def find_file(name, default_dir):
+    """파일을 data/·models/·맨 위·하위 폴더 어디에 두든 찾아준다.
+    (GitHub 업로드 때 폴더 구조가 바뀌거나, Mac에서 한글 파일명 형식이 달라지는 경우 대비)"""
+    import unicodedata
+    want = unicodedata.normalize("NFC", name)
+    first = default_dir / name
+    if first.exists():
+        return first
+    for p in BASE_DIR.rglob("*"):
+        if p.is_file() and unicodedata.normalize("NFC", p.name) == want:
+            return p
+    return first  # 끝까지 없으면 원래 경로 (오류 메시지에 기대 위치가 보이도록)
+
+
+DATA_FILE = find_file("전처리완료_데이터.csv", DATA_DIR)
+MODEL_FILE = find_file("학습된_혼잡도예측모델.pkl", MODEL_DIR)
+PRED_FILE = find_file("실제값_예측값_비교.csv", DATA_DIR)
+ACC_FILE = find_file("장소별_정확도.csv", DATA_DIR)
+XLSX_FILE = find_file("혼잡도_전처리_분석.xlsx", DATA_DIR)
 
 PLACES = ["홍대", "성수", "강남", "명동", "여의도"]
 LABELS = ["여유", "보통", "약간 붐빔", "붐빔"]
@@ -70,6 +84,10 @@ def pattern_weekday(d):
 # 데이터 & 기준
 # ---------------------------------------------------------------------------
 def load_data():
+    if not DATA_FILE.exists():
+        raise FileNotFoundError(
+            f"데이터 파일이 없어요: '전처리완료_데이터.csv'를 저장소의 data 폴더에 올려주세요. "
+            f"(지금 저장소에 있는 파일: {sorted(p.name for p in BASE_DIR.iterdir())})")
     df = pd.read_csv(DATA_FILE, encoding="utf-8-sig")
     df["date"] = pd.to_datetime(df["date"])
     df["hour"] = df["hour"].astype(int)
