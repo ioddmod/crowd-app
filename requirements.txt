@@ -1,0 +1,9 @@
+streamlit>=1.50
+pandas>=2.2
+numpy
+plotly>=5.20
+openpyxl
+joblib
+requests
+# 제공된 pkl 모델이 scikit-learn 1.8.0으로 저장돼 있어서 버전을 고정함
+scikit-learn==1.8.0
